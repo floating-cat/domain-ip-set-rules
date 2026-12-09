@@ -5,7 +5,6 @@ import dird.protobuf.cidrs.GeoIPList
 
 import java.io.FileInputStream
 import java.net.URI
-import scala.language.experimental.relaxedLambdaSyntax
 import scala.util.Using
 
 type IpSetRules = Map[String, Seq[Array[Byte]]]
@@ -30,9 +29,8 @@ object IpSetRulesStore:
     val geoIpSetMap = geoIpSetByTag.toMap
     assert(geoIpSetMap.size == geoIpSetByTag.size, "the geoip data has duplicate tags")
 
-    // TODO: use a strict version of `mapValues` in the future Scala version
-    geoIpSetMap.view.mapValues:
-      _.map: cidr =>
+    geoIpSetMap.transform: (_, cidrs) =>
+      cidrs.map: cidr =>
         // the geoip data doesn't use this field, but we still check it
         // to make sure this behavior is still the same in the future
         assert(cidr.ipAddr.isEmpty)
@@ -45,4 +43,3 @@ object IpSetRulesStore:
 
         assert(cidr.prefix <= maxPrefix, s"the CIDR's prefix ${cidr.prefix} is larger than $maxPrefix")
         ipBytes :+ cidr.prefix.toByte
-    .toMap

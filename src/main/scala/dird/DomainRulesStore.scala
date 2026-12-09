@@ -5,7 +5,6 @@ import dird.protobuf.domains.{Domain, GeoSiteList}
 
 import java.io.FileInputStream
 import java.net.URI
-import scala.language.experimental.relaxedLambdaSyntax
 import scala.util.Using
 
 type DomainRules = Map[String, Map[String, Seq[String]]]
@@ -26,16 +25,14 @@ object DomainRulesStore:
     val siteMap = sites.toMap
     assert(siteMap.size == sites.size, "the geosite data has duplicate tags")
 
-    // TODO: use a strict version of `mapValues` in the future Scala version
-    siteMap.view.mapValues:
-      _.map: domain =>
+    siteMap.transform: (_, domains) =>
+      domains.map: domain =>
         val `type` = toTypeInt(domain.`type`)
         `type` ->
           (`type` match
             case "regex" => domain.value.r.regex // check the regex is valid
             case _       => Hostname.fromString(domain.value).get.toString)
       .groupMap(_._1)(_._2)
-    .toMap
 
   private def toTypeInt(`type`: Domain.Type): String = `type` match
     case Domain.Type.Full                           => "full"
